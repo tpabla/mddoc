@@ -6,6 +6,8 @@ Write markdown in a `/*md` comment, above ordinary tests. `mddoc` combines the t
 
     go test -json ./... | go run ./cmd/mddoc | mdd
 
+This repo documents itself that way. Run the command to read how `mddoc` works, or open the latest [Actions run](../../actions/workflows/mddoc.yml?query=branch%3Amain) to see it on GitHub.
+
 It prints plain markdown, so any viewer works. It exits with status 1 if a test failed.
 
 ## What the report shows
@@ -23,7 +25,7 @@ It prints plain markdown, so any viewer works. It exits with status 1 if a test 
 
 ## Writing it
 
-Start with `shipping/shipping_test.go`.
+Start with `examples/go/shipping/shipping_test.go`, then `cmd/mddoc/changes_test.go` for a real one.
 
 - `/*md` opens a comment and `*/` closes it, each on its own line. Lines between need no prefix.
 - Name each case so it reads as behavior: "exactly $50 is free".
@@ -32,12 +34,19 @@ Start with `shipping/shipping_test.go`.
 
 ## Other languages
 
-`mddoc` also reads JUnit XML, which most test runners can write. `typescript/` has the same spec using Vitest:
+`mddoc` also reads JUnit XML, which most test runners can write. `examples/typescript/` has the shipping spec using Vitest:
 
-    cd typescript && npm install && npm run test:junit; cd ..
-    go run ./cmd/mddoc -junit typescript/test-results.xml -src typescript | mdd
+    (cd examples/typescript && npm install && npm run test:junit)
+    go run ./cmd/mddoc -junit examples/typescript/test-results.xml -src examples/typescript | mdd
 
 - End a case name with its values, as in `exactly $50 is free (subtotal=5000, want=0)`, to get the same columns and comparison.
 - Only Vitest has been tried. The XML must give each test's file path, and only `/*md` comments are read.
 
-`examples/` shows markdown comments in other languages, for editors that render them.
+`examples/comments/` shows markdown comments in more languages, for editors that render them.
+
+## Changing mddoc
+
+- Put a feature's spec in a `/*md` comment above the tests that prove it. Say why the behavior matters; let the cases say what it is.
+- Put the reason for a design in the program file it explains.
+- Record the values a reader needs with `t.Attr`, including the expected one.
+- Read the report before you push. Nothing should be marked "Not proven".

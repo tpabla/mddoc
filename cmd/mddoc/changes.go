@@ -5,6 +5,16 @@ import (
 	"strings"
 )
 
+/*md
+# Why changes compare test runs, not source
+
+An agent can turn a red build green by editing the expected value, deleting the case or
+skipping it. The build then passes, so the build can't be what warns you.
+
+A source diff shows these edits, but buried among the rest. Comparing what the tests
+recorded leaves only the behavior that moved.
+*/
+
 const noValue = "(none)"
 
 type caseKey struct {

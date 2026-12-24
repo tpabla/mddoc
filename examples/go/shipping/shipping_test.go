@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/tpabla/mddoc/shipping"
+	"github.com/tpabla/mddoc/examples/go/shipping"
 )
 
 /*md

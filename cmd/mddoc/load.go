@@ -34,6 +34,20 @@ func readResults(filename string, parse func(io.Reader) (*testResults, error)) (
 	return results, nil
 }
 
+// docFirst puts doc.go, where Go packages introduce themselves, ahead of the other files.
+func docFirst(names []string) []string {
+	return slices.SortedStableFunc(slices.Values(names), func(a, b string) int {
+		switch {
+		case a == b || a != "doc.go" && b != "doc.go":
+			return 0
+		case a == "doc.go":
+			return -1
+		default:
+			return 1
+		}
+	})
+}
+
 // loadGoDocs reads the Go files of every package under the current directory.
 func loadGoDocs() ([]docFile, error) {
 	cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles", "./...")
@@ -57,7 +71,7 @@ func loadGoDocs() ([]docFile, error) {
 		} else if err != nil {
 			return nil, fmt.Errorf("go list: %w", err)
 		}
-		for _, name := range slices.Concat(pkg.GoFiles, pkg.CgoFiles, pkg.TestGoFiles, pkg.XTestGoFiles) {
+		for _, name := range docFirst(slices.Concat(pkg.GoFiles, pkg.CgoFiles, pkg.TestGoFiles, pkg.XTestGoFiles)) {
 			src, err := os.ReadFile(filepath.Join(pkg.Dir, name))
 			if err != nil {
 				return nil, err

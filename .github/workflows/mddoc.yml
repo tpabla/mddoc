@@ -50,7 +50,7 @@ jobs:
           node-version: 26
 
       - name: Run tests
-        working-directory: typescript
+        working-directory: examples/typescript
         run: |
           npm ci
           npm run typecheck
@@ -60,13 +60,13 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" "origin/$GITHUB_BASE_REF"
-          cd "$RUNNER_TEMP/base/typescript"
+          cd "$RUNNER_TEMP/base/examples/typescript" || exit 0
           npm ci
           npm run test:junit || true
 
       - name: Report
         run: |
           args=()
-          base="$RUNNER_TEMP/base/typescript/test-results.xml"
+          base="$RUNNER_TEMP/base/examples/typescript/test-results.xml"
           if [ -f "$base" ]; then args+=(-base "$base"); fi
-          go run ./cmd/mddoc -junit typescript/test-results.xml -src typescript "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
+          go run ./cmd/mddoc -junit examples/typescript/test-results.xml -src examples/typescript "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
