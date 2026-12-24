@@ -1,0 +1,72 @@
+name: mddoc
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # A failing test must not stop the report, so mddoc sets the exit status instead
+      - name: Run tests
+        run: go test -json ./... > "$RUNNER_TEMP/head.json" || true
+
+      - name: Run the base branch's tests
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "origin/$GITHUB_BASE_REF"
+          cd "$RUNNER_TEMP/base"
+          go test -json ./... > "$RUNNER_TEMP/base.json" || true
+
+      - name: Report
+        run: |
+          args=()
+          if [ -f "$RUNNER_TEMP/base.json" ]; then args+=(-base "$RUNNER_TEMP/base.json"); fi
+          go run ./cmd/mddoc "${args[@]}" < "$RUNNER_TEMP/head.json" >> "$GITHUB_STEP_SUMMARY"
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Run tests
+        working-directory: typescript
+        run: |
+          npm ci
+          npm run typecheck
+          npm run test:junit || true
+
+      - name: Run the base branch's tests
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "origin/$GITHUB_BASE_REF"
+          cd "$RUNNER_TEMP/base/typescript"
+          npm ci
+          npm run test:junit || true
+
+      - name: Report
+        run: |
+          args=()
+          base="$RUNNER_TEMP/base/typescript/test-results.xml"
+          if [ -f "$base" ]; then args+=(-base "$base"); fi
+          go run ./cmd/mddoc -junit typescript/test-results.xml -src typescript "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
